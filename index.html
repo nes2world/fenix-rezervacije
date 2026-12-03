@@ -44,6 +44,10 @@ h1{grid-column:2;align-self:end;font:700 30px/1.05 "Barlow Condensed",sans-serif
 .sub{grid-column:2;align-self:start;margin:4px 0 0;color:#cfe3d6;font-size:14px;line-height:1.4}
 .hours{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .hours span{border:1px solid #ffffff40;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.league{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;margin-top:14px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--ball);color:#1a1400;text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003}
+.league span{font-weight:500;font-size:13px;white-space:nowrap}
+.league:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.league:hover{filter:brightness(1.06)}
 
 /* Day chips: sticky, swipeable */
 .strip{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
@@ -111,6 +115,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
  header{padding:44px 0 40px}
  h1{font-size:48px}
  .logo{height:120px}
+ .league{grid-column:2;justify-self:start;gap:14px}
  .top{gap:0 24px}
  .sub{font-size:17px}
  .hours span{font-size:14px;padding:3px 12px}
@@ -138,6 +143,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
    <h1>Rezervacije stolova</h1>
    <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
    <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
+   <a class="league" href="https://www.bilijar.club/tournament.php?ID=5804">Novogodišnja Liga Fenix 2026 <span>tabela i rezultati →</span></a>
   </div>
  </div>
 </header>
@@ -170,12 +176,16 @@ function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.lengt
 function normDate(s){s=s.trim();let m=s.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\.?$/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;return null}
 function normTime(s){const m=String(s).trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?/);return m?`${m[1]}:${m[2]||"00"}`:null}
+// Kolone se traže po nazivu u zaglavlju, pa redosled kolona u tabeli nije bitan
+const COLS={tip:/^tip/,grupa:/^grup/,dat:/^datum/,od:/^od/,dO:/^do/,sto:/^sto/,ime:/^(ime|igra)/};
 function fromSheet(text){
- const rows=parseCSV(text).slice(1),out=[];
- for(const c of rows){const [tip="",dat="",od="",dO="",sto="",ime=""]=c;
+ const all=parseCSV(text),head=(all[0]||[]).map(h=>h.trim().toLowerCase()),out=[];
+ const ix={};for(const [k,re] of Object.entries(COLS))ix[k]=head.findIndex(h=>re.test(h));
+ for(const c of all.slice(1)){const v=k=>ix[k]<0?"":(c[ix[k]]||"");
+  const tip=v("tip"),dat=v("dat"),od=v("od"),dO=v("dO"),sto=v("sto"),ime=v("ime"),g=v("grupa").trim().toUpperCase().replace(/^GRUPA\s*/,"");
   const d=normDate(dat),a=normTime(od),s=parseInt(String(sto).replace(/\D/g,""),10);
   if(!d||!a||!s)continue;
-  out.push({tip:/^r/i.test(tip.trim())?"rez":"liga",d,od:a,do:normTime(dO)||undefined,s,n:ime.trim()||"Rezervisano"})}
+  out.push({tip:/^r/i.test(tip.trim())?"rez":"liga",g,d,od:a,do:normTime(dO)||undefined,s,n:ime.trim()||"Rezervisano"})}
  return out}
 async function load(){
  try{const r=await fetch(SHEET,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
@@ -197,7 +207,7 @@ const nowMin=()=>now.getHours()*60+now.getMinutes();
 const cutoff=k=>k<todayKey?Infinity:k===todayKey?nowMin():-Infinity;
 function dayPlan(k,t){
  const open=t.from*60,close=t.to*60;
- const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,open),b:Math.min(b<=a?b+1440:b,close),n:r.n,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
+ const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,open),b:Math.min(b<=a?b+1440:b,close),n:r.n,g:r.g,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
  const items=[];let cur=open;
  for(const r of bs){if(r.a>cur)items.push({type:"free",a:cur,b:r.a});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
  if(cur<close)items.push({type:"free",a:cur,b:close});
@@ -211,16 +221,17 @@ function dayPlan(k,t){
 }
 function extras(k,t){
  const open=t.from*60,close=t.to*60;
- return RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),e=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a,b:e<=a?e+1440:e,n:r.n,rez:r.tip==="rez"}}).filter(r=>r.b<=open||r.a>=close).sort((x,y)=>x.a-y.a);
+ return RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),e=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a,b:e<=a?e+1440:e,n:r.n,g:r.g,rez:r.tip==="rez"}}).filter(r=>r.b<=open||r.a>=close).sort((x,y)=>x.a-y.a);
 }
 function freeStats(k){let min=0,fit=0;for(const t of TABLES)for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
 let O=0;const pos=(a,b)=>`top:calc(${a-O} * var(--ppm) + 2px);height:calc(${b-a} * var(--ppm) - 4px)`;
+const tag=x=>x.rez?"Rezervacija":x.g?`Liga · Grupa ${esc(x.g)}`:"Liga";
 function block(it){
  const len=it.b-it.a,big=len>=55,span=`${hm(it.a)}–${hm(it.b)}`;
  if(it.type==="gone")return len>=40?`<div class="blk gone" style="${pos(it.a,it.b)}">Prošlo</div>`:"";
  if(it.type==="taken"){
   const live=!it.past&&cutoff(key(sel))>it.a;
-  return `<div class="blk taken${it.rez?" rez":""}${it.past?" gone":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b><span class="tag">${it.rez?"Rezervacija":"Liga"}</span>${esc(it.n)}</b><small>${live?(it.rez?"u toku · ":"igra se sada · "):""}${span}${it.rez?" · "+dur(it.b-it.a):""}</small></div>`;
+  return `<div class="blk taken${it.rez?" rez":""}${it.past?" gone":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b><span class="tag">${tag(it)}</span>${esc(it.n)}</b><small>${live?(it.rez?"u toku · ":"igra se sada · "):""}${span}${it.rez?" · "+dur(it.b-it.a):""}</small></div>`;
  }
  const short=len<MATCH;
  if(len<20)return `<div class="blk free short" style="${pos(it.a,it.b)}"></div>`;
@@ -258,7 +269,7 @@ function renderBoard(){
   const ex=extras(k,t);
   h+=`<section class="tbl"><h3>${esc(t.name)}<small>${t.from}–${t.to}h</small></h3>
    <div class="tl" style="--m:${close-open}"><div class="axis">${ax}</div><div class="col">${col}</div></div>
-   ${ex.length?`<div class="extra"><p>Van redovnog termina</p>${ex.map(x=>`<div class="xr taken${x.rez?" rez":""}${x.b<=c?" gone":""}"><b><span class="tag">${x.rez?"Rezervacija":"Liga"}</span>${esc(x.n)}</b><small>${hm(x.a)}–${hm(x.b)}</small></div>`).join("")}</div>`:""}
+   ${ex.length?`<div class="extra"><p>Van redovnog termina</p>${ex.map(x=>`<div class="xr taken${x.rez?" rez":""}${x.b<=c?" gone":""}"><b><span class="tag">${tag(x)}</span>${esc(x.n)}</b><small>${hm(x.a)}–${hm(x.b)}</small></div>`).join("")}</div>`:""}
   </section>`;
  }
  document.getElementById("board").innerHTML=h+"</div>";
