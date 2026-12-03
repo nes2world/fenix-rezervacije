@@ -79,7 +79,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .axis,.col{position:relative;height:calc(var(--m) * var(--ppm))}
 .axis span{position:absolute;right:2px;transform:translateY(-50%);font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
 .axis span.nw{color:var(--red);font-size:13px;background:var(--card);z-index:1}
-.col{background:linear-gradient(var(--line) 0 1px,transparent 1px) 0 0/100% calc(60 * var(--ppm));border-bottom:1px solid var(--line)}
+.col{background:linear-gradient(var(--line) 0 1px,transparent 1px) 0 calc(var(--off,0) * var(--ppm))/100% calc(60 * var(--ppm));border-bottom:1px solid var(--line)}
 .blk{position:absolute;left:0;right:0;border-radius:9px;padding:3px 8px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;line-height:1.2;font-size:14px}
 .blk b{font-weight:600;overflow-wrap:anywhere}
 .blk small{font-size:12px;display:block}
@@ -102,11 +102,6 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .gone{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mute);font-size:12px}
 .now{position:absolute;left:-3px;right:-3px;height:2px;background:var(--red);z-index:2}
 .now::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
-.extra{margin:12px 0 0 6px;padding-top:10px;border-top:1px solid var(--line)}
-.extra p{margin:0 0 6px;font-size:13px;color:var(--mute)}
-.xr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;border-radius:9px;padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.25}
-.xr b{font-weight:600;overflow-wrap:anywhere}
-.xr small{font-size:12px;white-space:nowrap}
 .hint{margin:10px 2px 0;color:var(--mute);font-size:13px;text-align:center}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:16px;color:var(--mute);font-size:13px}
 .legend span{display:flex;align-items:center;gap:8px}
@@ -228,11 +223,16 @@ let now,todayKey,sel,start;const NDAYS=21;
 const nowMin=()=>now.getHours()*60+now.getMinutes();
 // "Danas" se računa od sada; prošli dani nemaju slobodno vreme
 const cutoff=k=>k<todayKey?Infinity:k===todayKey?nowMin():-Infinity;
+function bookings(k,t){
+ return RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a,b:b<=a?b+1440:b,n:r.n,g:r.g,rez:r.tip==="rez"}}).sort((x,y)=>x.a-y.a);
+}
+// Vremenski raspon stola za taj dan: redovno vreme, produženo ako postoji meč van njega
+function span(k,t){const bs=bookings(k,t);return{lo:Math.min(t.from*60,...bs.map(b=>b.a)),hi:Math.max(t.to*60,...bs.map(b=>b.b))}}
 function dayPlan(k,t){
- const open=t.from*60,close=t.to*60;
- const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,open),b:Math.min(b<=a?b+1440:b,close),n:r.n,g:r.g,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
+ const open=t.from*60,close=t.to*60,bs=bookings(k,t);
+ // slobodno vreme se prikazuje samo u redovnom vremenu stola
  const items=[];let cur=open;
- for(const r of bs){if(r.a>cur)items.push({type:"free",a:cur,b:r.a});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
+ for(const r of bs){if(r.a>cur&&cur<close)items.push({type:"free",a:cur,b:Math.min(r.a,close)});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
  if(cur<close)items.push({type:"free",a:cur,b:close});
  // deo slobodnog vremena koji je već prošao
  const c=cutoff(k),out=[];
@@ -241,10 +241,6 @@ function dayPlan(k,t){
   else out.push({...it,past:it.b<=c})
  }
  return out;
-}
-function extras(k,t){
- const open=t.from*60,close=t.to*60;
- return RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),e=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a,b:e<=a?e+1440:e,n:r.n,g:r.g,rez:r.tip==="rez"}}).filter(r=>r.b<=open||r.a>=close).sort((x,y)=>x.a-y.a);
 }
 function freeStats(k){let min=0,fit=0;for(const t of TABLES)for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
 let O=0;const pos=(a,b)=>`top:calc(${a-O} * var(--ppm) + 2px);height:calc(${b-a} * var(--ppm) - 4px)`;
@@ -282,18 +278,15 @@ function renderBoard(){
  st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":`Ne mogu da učitam rezervacije (${lastErr}). Pokušavam ponovo…`):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
  if(!loaded){document.getElementById("board").innerHTML=`<div class="bh"><h2>${esc(st.textContent)}</h2></div>`;return}
  let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2></div><div class="tables">`;
- const c=cutoff(k);
  for(const t of TABLES){
-  const open=t.from*60,close=t.to*60;O=open;
-  const nm=k===todayKey&&nowMin()>open&&nowMin()<close?nowMin():null;
-  let ax="";for(let m=open;m<close;m+=60)ax+=`<span style="top:calc(${m-open} * var(--ppm) + 9px)">${hm(m)}</span>`;
-  if(nm!==null)ax+=`<span class="nw" style="top:calc(${nm-open} * var(--ppm))">${hm(nm)}</span>`;
+  const {lo,hi}=span(k,t);O=lo;
+  const nm=k===todayKey&&nowMin()>lo&&nowMin()<hi?nowMin():null;
+  let ax="";for(let m=Math.ceil(lo/60)*60;m<hi;m+=60)ax+=`<span style="top:calc(${m-lo} * var(--ppm) + 9px)">${hm(m)}</span>`;
+  if(nm!==null)ax+=`<span class="nw" style="top:calc(${nm-lo} * var(--ppm))">${hm(nm)}</span>`;
   let col=dayPlan(k,t).map(block).join("");
-  if(nm!==null)col+=`<div class="now" style="top:calc(${nm-open} * var(--ppm))"></div>`;
-  const ex=extras(k,t);
+  if(nm!==null)col+=`<div class="now" style="top:calc(${nm-lo} * var(--ppm))"></div>`;
   h+=`<section class="tbl"><h3>${esc(t.name)}<small>${t.from}–${t.to}h</small></h3>
-   <div class="tl" style="--m:${close-open}"><div class="axis">${ax}</div><div class="col">${col}</div></div>
-   ${ex.length?`<div class="extra"><p>Van redovnog termina</p>${ex.map(x=>`<div class="xr taken${x.rez?" rez":""}${x.b<=c?" gone":""}"><b>${tags(x)}${esc(x.n)}</b><small>${hm(x.a)}–${hm(x.b)}</small></div>`).join("")}</div>`:""}
+   <div class="tl" style="--m:${hi-lo};--off:${(60-lo%60)%60}"><div class="axis">${ax}</div><div class="col">${col}</div></div>
   </section>`;
  }
  document.getElementById("board").innerHTML=h+"</div>";
