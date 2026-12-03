@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rezervacije stolova</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a club notice board, calm and clear; the answer is "is my hour free?"
+   IDEA: the reservation board hanging by the tables, written on felt and chalk
+   PICTURE: the day's board itself, hours down the side, two tables across
+   COLOUR and TYPE: felt green field, white cloth cards, cue-ball yellow for free slots; Barlow Condensed (scoreboard) + Barlow
+   LAYOUT: felt band with title and today's free count, day strip, then the board */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f6f4,#0b1510);--ink:light-dark(#0f1a14,#e8efe9);--mute:light-dark(#5b6b61,#93a69a);
+ --felt:light-dark(#0d5a37,#0f3d27);--felt2:light-dark(#0a4a2d,#0b2f1e);--card:light-dark(#fff,#13231a);
+ --line:light-dark(#d9e1dc,#22382b);--ball:#f2c230;--rez:light-dark(#1f4fa0,#2a5cb3);--ballInk:#1a1400;--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+header{background:radial-gradient(120% 140% at 80% 0%,var(--felt) 0%,var(--felt2) 70%);color:#f1f7f3;padding-bottom:clamp(64px,8vw,96px)}
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+h1{font:700 clamp(36px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+.sub{margin:8px 0 0;color:#cfe3d6;font-size:17px}
+.hours{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hours span{border:1px solid #ffffff40;border-radius:99px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.today{text-align:right}
+.today b{display:block;font:700 clamp(44px,7vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--ball)}
+.today small{color:#cfe3d6;font-size:15px}
+main{margin-top:calc(-1 * clamp(48px,6vw,72px));padding-top:0}
+.strip{display:flex;gap:8px;align-items:stretch}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1}
+.nav{flex:none;width:44px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;box-shadow:0 2px 10px #0002}
+.day{border:2px solid transparent;border-radius:12px;background:var(--card);color:var(--ink);padding:8px 4px 10px;cursor:pointer;font:inherit;text-align:center;box-shadow:0 2px 10px #0002;min-height:44px}
+.day .dn{display:block;font-size:13px;color:var(--mute)}
+.day .dd{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.day .fc{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+.day .fc i{font-style:normal;color:var(--ink);font-weight:600}
+.day[aria-pressed=true]{border-color:var(--ball)}
+.day.past{opacity:.55}
+.day.is-today .dn{color:var(--felt);font-weight:600}
+:root[data-theme=dark] .day.is-today .dn{color:var(--ball)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day.is-today .dn{color:var(--ball)}}
+button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.board{margin-top:18px;background:var(--card);border-radius:16px;box-shadow:0 4px 24px #0001;padding:clamp(14px,2.5vw,28px)}
+.bh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+.bh h2{margin:0;font:700 28px/1.1 "Barlow Condensed",sans-serif}
+.bh p{margin:0;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:8px}
+.th{font:700 20px/1 "Barlow Condensed",sans-serif;padding:4px 2px 8px;border-bottom:2px solid var(--line)}
+.tl{display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:0 10px;--h:640px}
+.th{font:700 20px/1 "Barlow Condensed",sans-serif;padding:4px 2px 10px;margin-bottom:10px;border-bottom:2px solid var(--line)}
+.th small{font:500 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
+.axis,.col{position:relative;height:var(--h)}
+.axis span{position:absolute;right:4px;transform:translateY(-50%);font:700 17px/1 "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+.axis span.nw{color:var(--red);font-size:14px;background:var(--card);z-index:1}
+.col{background:linear-gradient(var(--line) 0 1px,transparent 1px) 0 0/100% var(--hr)}
+.blk{position:absolute;left:0;right:0;border-radius:10px;padding:4px 12px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.blk b{font-weight:600;overflow-wrap:anywhere}
+.blk small{font-size:13px;white-space:nowrap}
+.blk.one{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
+.free{border:2px dashed color-mix(in srgb,var(--ball) 85%,transparent);background:color-mix(in srgb,var(--ball) 13%,var(--card))}
+.free b::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6 0 20%,var(--ball) 21%);margin-right:8px;vertical-align:-1px;box-shadow:0 1px 2px #0004}
+.free small{color:var(--mute)}
+.free.short{border-style:dotted;background:transparent}
+.free.short b::before{display:none}
+.taken{background:var(--felt);color:#f1f7f3;box-shadow:0 2px 8px #0002}
+.taken small{color:#cfe3d6}
+.closed{background:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 11px);align-items:center;text-align:center;color:var(--mute);font-size:14px}
+.closed span{background:var(--card);padding:4px 10px;border-radius:8px}
+.gone{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mute);font-size:13px}
+.taken.gone{opacity:.45}
+.taken.rez{background:var(--rez)}
+.taken.rez small{color:#d6e2f7}
+.tag{display:inline-block;font:600 11px/1 Barlow,sans-serif;padding:3px 6px;border-radius:5px;background:#ffffff26;margin-right:6px;vertical-align:2px;white-space:nowrap}
+.now{position:absolute;left:-4px;right:-4px;height:2px;background:var(--red);z-index:2}
+.now::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;color:var(--mute);font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:18px;height:14px;border-radius:4px;display:inline-block}
+.note{margin:22px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
+@media(max-width:600px){
+ .today{text-align:left}
+ .days{grid-template-columns:repeat(7,minmax(46px,1fr));overflow-x:auto}
+ .nav{width:36px}
+ .day .fc{font-size:12px}
+ .tl{grid-template-columns:42px repeat(2,minmax(0,1fr));gap:0 6px;--h:600px}
+ .blk{padding:3px 8px}
+ .axis span{font-size:15px}
+ .th small{display:block;margin:2px 0 0}
+}
+@media(prefers-reduced-motion:no-preference){.board{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Rezervacije stolova</h1>
+   <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
+   <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
+  </div>
+  <div class="today"><b id="todayFree">–</b><small id="todayLbl">slobodno danas</small></div>
+ </div>
+</header>
+<main class="band">
+ <div class="wrap">
+  <div class="strip">
+   <button class="nav" id="prev" aria-label="Prethodna nedelja">‹</button>
+   <div class="days" id="days"></div>
+   <button class="nav" id="next" aria-label="Sledeća nedelja">›</button>
+  </div>
+  <section class="board" id="board" aria-live="polite"></section>
+  <div class="legend">
+   <span><i style="border:2px dashed var(--ball);background:color-mix(in srgb,var(--ball) 13%,transparent)"></i>Slobodno</span>
+   <span><i style="border:2px dotted var(--ball)"></i>Slobodno, ali kraće od jednog meča</span>
+   <span><i style="background:var(--felt)"></i>Liga (meč)</span>
+   <span><i style="background:var(--rez)"></i>Rezervacija</span>
+   <span><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 5px)"></i>Sto nije dostupan</span>
+  </div>
+  <p class="note">Za rezervaciju se javite osoblju kluba. <span id="status"></span></p>
+ </div>
+</main>
+<script>
+{
+// Stolovi i radno vreme za ligu (sati)
+const TABLES=[{id:1,name:"Sto 1",from:16,to:24},{id:2,name:"Sto 2",from:16,to:18}];
+const MATCH=90; // najduži meč (partije na 7), u minutima; slobodno kraće od ovoga je "kratko"
+// Rezervacije se čitaju iz Google tabele (kolone: Tip, Datum, Od, Do, Sto, Ime / igrači)
+const SHEET="https://docs.google.com/spreadsheets/d/1aPrJ6_t-gDBpdURvcR_fXI60-AuIy_spjgJLd3BwcWE/gviz/tq?tqx=out:csv&sheet=Rezervacije";
+let RES=[],loaded=false,failed=false,updated=null;
+function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}
+ if(f!==""||row.length){row.push(f);rows.push(row)}return rows}
+function normDate(s){s=s.trim();let m=s.match(/^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\.?$/);if(m)return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+ m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;return null}
+function normTime(s){const m=String(s).trim().match(/^(\d{1,2})(?:[:.h](\d{2}))?/);return m?`${m[1]}:${m[2]||"00"}`:null}
+function fromSheet(text){
+ const rows=parseCSV(text).slice(1),out=[];
+ for(const c of rows){const [tip="",dat="",od="",dO="",sto="",ime=""]=c;
+  const d=normDate(dat),a=normTime(od),s=parseInt(String(sto).replace(/\D/g,""),10);
+  if(!d||!a||!s)continue;
+  out.push({tip:/^r/i.test(tip.trim())?"rez":"liga",d,od:a,do:normTime(dO)||undefined,s,n:ime.trim()||"Rezervisano"})}
+ return out}
+async function load(){
+ try{const r=await fetch(SHEET,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
+  RES=fromSheet(await r.text());loaded=true;failed=false;updated=new Date()}
+ catch(e){failed=true}
+ render()}
+const FIRST=Math.min(...TABLES.map(t=>t.from))*60,LAST=Math.max(...TABLES.map(t=>t.to))*60,SPAN=LAST-FIRST;
+const DN=["Ned","Pon","Uto","Sre","Čet","Pet","Sub"];
+const DL=["nedelja","ponedeljak","utorak","sreda","četvrtak","petak","subota"];
+const MN=["januar","februar","mart","april","maj","jun","jul","avgust","septembar","oktobar","novembar","decembar"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addDays(x,-((x.getDay()+6)%7))};
+const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const toMin=s=>{const [h,m]=String(s).split(":").map(Number);return h*60+(m||0)};
+const dur=m=>m<60?`${m} min`:m%60?`${Math.floor(m/60)}h ${m%60}min`:`${m/60}h`;
+const hours=m=>`${String(Math.round(m/6)/10).replace(".",",")}h`;
+let now,todayKey,sel,week;
+const nowMin=()=>now.getHours()*60+now.getMinutes();
+// "Danas" se računa od sada; prošli dani nemaju slobodno vreme
+const cutoff=k=>k<todayKey?Infinity:k===todayKey?nowMin():-Infinity;
+function dayPlan(k,t){
+ const open=t.from*60,close=t.to*60;
+ const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,open),b:Math.min(b<=a?b+1440:b,close),n:r.n,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
+ const items=[];let cur=open;
+ for(const r of bs){if(r.a>cur)items.push({type:"free",a:cur,b:r.a});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
+ if(cur<close)items.push({type:"free",a:cur,b:close});
+ // deo slobodnog vremena koji je već prošao
+ const c=cutoff(k),out=[];
+ for(const it of items){
+  if(it.type==="free"&&c>it.a){const m=Math.min(c,it.b);out.push({type:"gone",a:it.a,b:m});if(m<it.b)out.push({type:"free",a:m,b:it.b})}
+  else out.push({...it,past:it.b<=c})
+ }
+ return out;
+}
+function freeStats(k){let min=0,fit=0;for(const t of TABLES)for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
+const pos=(a,b)=>`top:calc(${(a-FIRST)/SPAN*100}% + 2px);height:calc(${(b-a)/SPAN*100}% - 4px)`;
+function block(it){
+ const len=it.b-it.a,big=len>=55,span=`${hm(it.a)}–${hm(it.b)}`;
+ if(it.type==="gone")return len>=40?`<div class="blk gone" style="${pos(it.a,it.b)}">Prošlo</div>`:"";
+ if(it.type==="taken"){
+  const live=!it.past&&cutoff(key(sel))>it.a;
+  return `<div class="blk taken${it.rez?" rez":""}${it.past?" gone":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b><span class="tag">${it.rez?"Rezervacija":"Liga"}</span>${esc(it.n)}</b><small>${live?(it.rez?"u toku · ":"igra se sada · "):""}${span}${it.rez?" · "+dur(it.b-it.a):""}</small></div>`;
+ }
+ const short=len<MATCH;
+ if(len<20)return `<div class="blk free short" style="${pos(it.a,it.b)}"></div>`;
+ return `<div class="blk free${short?" short":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b>${short?"Slobodno "+dur(len):"Slobodno"}</b><small>${span}${short?" · kratko za meč":" · "+dur(len)}</small></div>`;
+}
+function renderDays(){
+ if(!loaded){document.getElementById("days").innerHTML="";return}
+ document.getElementById("days").innerHTML=Array.from({length:7},(_,i)=>{
+  const d=addDays(week,i),k=key(d),past=k<todayKey,f=freeStats(k);
+  return `<button class="day${past?" past":""}${k===todayKey?" is-today":""}" data-k="${k}" aria-pressed="${k===key(sel)}">
+   <span class="dn">${k===todayKey?"Danas":DN[d.getDay()]}</span><span class="dd">${d.getDate()}.${d.getMonth()+1}.</span>
+   <span class="fc">${past?"prošlo":`<i>${hours(f.min)}</i> slob.`}</span></button>`}).join("");
+}
+function renderBoard(){
+ const k=key(sel),f=freeStats(k);
+ const st=document.getElementById("status");
+ st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":"Ne mogu da učitam rezervacije. Pokušavam ponovo…"):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
+ if(!loaded){document.getElementById("board").innerHTML=`<div class="bh"><h2>${esc(st.textContent)}</h2></div>`;return}
+ let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2>
+  <p>${k<todayKey?"Ovaj dan je prošao":`Slobodno ${dur(f.min)} · stane još ${f.fit} ${f.fit===1?"meč":"mečeva"}`}</p></div>
+  <div class="tl" style="--hr:${60/SPAN*100}%"><div></div>`;
+ h+=TABLES.map(t=>`<div class="th">${esc(t.name)}<small>${t.from}–${t.to}h</small></div>`).join("");
+ const nm=k===todayKey&&nowMin()>FIRST&&nowMin()<LAST?nowMin():null;
+ let ax="";for(let m=FIRST;m<LAST;m+=60)ax+=`<span style="top:calc(${(m-FIRST)/SPAN*100}% + 9px)">${hm(m)}</span>`;
+ if(nm!==null)ax+=`<span class="nw" style="top:${(nm-FIRST)/SPAN*100}%">${hm(nm)}</span>`;
+ h+=`<div class="axis">${ax}</div>`;
+ for(const t of TABLES){
+  let c=dayPlan(k,t).map(block).join("");
+  if(t.from*60>FIRST)c+=`<div class="blk closed" style="${pos(FIRST,t.from*60)}"><span>Nema rezervacija</span></div>`;
+  if(t.to*60<LAST)c+=`<div class="blk closed" style="${pos(t.to*60,LAST)}"><span>Posle ${hm(t.to*60)} nema rezervacija</span></div>`;
+  if(nm!==null)c+=`<div class="now" style="top:${(nm-FIRST)/SPAN*100}%"></div>`;
+  h+=`<div class="col">${c}</div>`;
+ }
+ document.getElementById("board").innerHTML=h+"</div>";
+}
+function renderToday(){
+ if(!loaded)return;
+ const f=freeStats(todayKey);
+ document.getElementById("todayFree").textContent=dur(f.min);
+ document.getElementById("todayLbl").textContent=`slobodno danas · stane još ${f.fit} ${f.fit===1?"meč":"mečeva"}`;
+}
+function render(){now=new Date();todayKey=key(now);renderDays();renderBoard();renderToday()}
+now=new Date();todayKey=key(now);sel=new Date(now.getFullYear(),now.getMonth(),now.getDate());week=monday(sel);
+document.getElementById("days").addEventListener("click",e=>{
+ const b=e.target.closest(".day");if(!b)return;
+ const [y,m,d]=b.dataset.k.split("-").map(Number);sel=new Date(y,m-1,d);render();
+});
+document.getElementById("prev").addEventListener("click",()=>{week=addDays(week,-7);sel=addDays(sel,-7);render()});
+document.getElementById("next").addEventListener("click",()=>{week=addDays(week,7);sel=addDays(sel,7);render()});
+render();load();
+setInterval(render,60000);setInterval(load,120000);
+}
+</script>
+</body>
+</html>
