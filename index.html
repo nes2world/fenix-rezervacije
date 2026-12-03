@@ -12,7 +12,7 @@
    IDEA: the reservation board hanging by the tables, written on felt and chalk
    PICTURE: the day's board itself, hours down the side, two tables across
    COLOUR and TYPE: felt green field, white cloth cards, cue-ball yellow for free slots; Barlow Condensed (scoreboard) + Barlow
-   LAYOUT: felt band with title and today's free count, day strip, then the board */
+   LAYOUT: felt band with title, sticky day chips, then the board */
 :root{color-scheme:light dark;
  --bg:light-dark(#f4f6f4,#0b1510);--ink:light-dark(#0f1a14,#e8efe9);--mute:light-dark(#5b6b61,#93a69a);
  --felt:light-dark(#0d5a37,#0f3d27);--felt2:light-dark(#0a4a2d,#0b2f1e);--card:light-dark(#fff,#13231a);
@@ -29,14 +29,11 @@ button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 /* Header: compact on phones */
 header{background:radial-gradient(140% 140% at 90% 0%,var(--felt) 0%,var(--felt2) 75%);color:#f1f7f3;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
 .top>div:first-child{display:contents}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+.top{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 16px;align-items:end}
 h1{grid-column:1;font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .sub{grid-column:1/-1;margin:6px 0 0;color:#cfe3d6;font-size:14px;line-height:1.4}
 .hours{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .hours span{border:1px solid #ffffff40;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
-.today{grid-row:1;grid-column:2;text-align:right;line-height:1.1}
-.today b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--ball);white-space:nowrap}
-.today small{color:#cfe3d6;font-size:12px;white-space:nowrap}
 
 /* Day chips: sticky, swipeable */
 .strip{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
@@ -76,7 +73,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .free small{color:var(--mute)}
 .free.short{border-style:dotted;background:transparent}
 .free.short b::before{display:none}
-.taken{background:var(--felt);color:#f1f7f3;box-shadow:0 2px 8px #0002}
+.taken{z-index:1;background:var(--felt);color:#f1f7f3;box-shadow:0 2px 8px #0002}
 .taken small{color:#cfe3d6}
 .taken.rez{background:var(--rez)}
 .taken.rez small{color:#d6e2f7}
@@ -100,9 +97,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
  h1{font-size:48px}
  .sub{font-size:17px}
  .hours span{font-size:14px;padding:3px 12px}
- .today b{font-size:56px}
- .today small{font-size:15px}
- .day{flex:1 0 76px}
+   .day{flex:1 0 76px}
  .day .dd{font-size:23px}
  .board{padding:24px}
  .bh h2{font-size:28px}
@@ -126,7 +121,6 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
    <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
    <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
   </div>
-  <div class="today"><b id="todayFree">–</b><small id="todayLbl">slobodno danas</small></div>
  </div>
 </header>
 <nav class="strip" aria-label="Izbor dana"><div class="days" id="days"></div></nav>
@@ -181,16 +175,15 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 const toMin=s=>{const [h,m]=String(s).split(":").map(Number);return h*60+(m||0)};
 const dur=m=>m<60?`${m} min`:m%60?`${Math.floor(m/60)}h ${m%60}min`:`${m/60}h`;
-const hours=m=>`${String(Math.round(m/6)/10).replace(".",",")}h`;
 let now,todayKey,sel,start;const NDAYS=21;
 const nowMin=()=>now.getHours()*60+now.getMinutes();
 // "Danas" se računa od sada; prošli dani nemaju slobodno vreme
 const cutoff=k=>k<todayKey?Infinity:k===todayKey?nowMin():-Infinity;
 function dayPlan(k,t){
  const open=t.from*60,close=t.to*60;
- const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,open),b:Math.min(b<=a?b+1440:b,close),n:r.n,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
+ const bs=RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a:Math.max(a,FIRST),b:Math.min(b<=a?b+1440:b,LAST),n:r.n,rez:r.tip==="rez"}}).filter(r=>r.b>r.a).sort((x,y)=>x.a-y.a);
  const items=[];let cur=open;
- for(const r of bs){if(r.a>cur)items.push({type:"free",a:cur,b:r.a});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
+ for(const r of bs){if(r.a>cur&&cur<close)items.push({type:"free",a:cur,b:Math.min(r.a,close)});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
  if(cur<close)items.push({type:"free",a:cur,b:close});
  // deo slobodnog vremena koji je već prošao
  const c=cutoff(k),out=[];
@@ -211,6 +204,7 @@ function block(it){
  }
  const short=len<MATCH;
  if(len<20)return `<div class="blk free short" style="${pos(it.a,it.b)}"></div>`;
+ if(len<45)return `<div class="blk free short one" style="${pos(it.a,it.b)}" title="${span}"><b>Slobodno ${dur(len)}</b></div>`;
  return `<div class="blk free${short?" short":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b>${short?"Slobodno "+dur(len):"Slobodno"}</b><small>${span}${short?" · kratko za meč":" · "+dur(len)}</small></div>`;
 }
 function renderDays(){
@@ -222,18 +216,17 @@ function renderDays(){
   const dn=k===todayKey?"Danas":i===1?"Sutra":DN[d.getDay()];
   return `<button class="day${k===todayKey?" is-today":""}" data-k="${k}" aria-pressed="${k===key(sel)}">
    <span class="dn">${dn}</span><span class="dd">${d.getDate()}.${d.getMonth()+1}.</span>
-   <span class="fc${f.min?"":" none"}"><i>${f.min?hours(f.min):"puno"}</i>${f.min?" slob.":""}</span></button>`}).join("");
+   ${f.min?"":`<span class="fc none"><i>puno</i></span>`}</button>`}).join("");
  el.scrollLeft=x;
 }
 function showSel(){const b=document.querySelector(`.day[data-k="${key(sel)}"]`);if(b){const el=document.getElementById("days");el.scrollTo({left:b.offsetLeft-el.clientWidth/2+b.offsetWidth/2,behavior:"smooth"})}}
 function pick(d){const i=Math.round((d-start)/864e5);if(i<0||i>=NDAYS)return;sel=d;render();showSel();const bd=document.getElementById("board");bd.classList.remove("in");void bd.offsetWidth;bd.classList.add("in")}
 function renderBoard(){
- const k=key(sel),f=freeStats(k);
+ const k=key(sel);
  const st=document.getElementById("status");
  st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":"Ne mogu da učitam rezervacije. Pokušavam ponovo…"):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
  if(!loaded){document.getElementById("board").innerHTML=`<div class="bh"><h2>${esc(st.textContent)}</h2></div>`;return}
- let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2>
-  <p>${k<todayKey?"Ovaj dan je prošao":`Slobodno ${dur(f.min)} · stane još ${f.fit} ${f.fit===1?"meč":"mečeva"}`}</p></div>
+ let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2></div>
   <div class="tl" style="--hr:${60/SPAN*100}%"><div></div>`;
  h+=TABLES.map(t=>`<div class="th">${esc(t.name)}<small>${t.from}–${t.to}h</small></div>`).join("");
  const nm=k===todayKey&&nowMin()>FIRST&&nowMin()<LAST?nowMin():null;
@@ -249,13 +242,7 @@ function renderBoard(){
  }
  document.getElementById("board").innerHTML=h+"</div>";
 }
-function renderToday(){
- if(!loaded)return;
- const f=freeStats(todayKey);
- document.getElementById("todayFree").textContent=dur(f.min);
- document.getElementById("todayLbl").textContent=`slobodno danas · stane još ${f.fit} ${f.fit===1?"meč":"mečeva"}`;
-}
-function render(){now=new Date();todayKey=key(now);renderDays();renderBoard();renderToday()}
+function render(){now=new Date();todayKey=key(now);renderDays();renderBoard()}
 now=new Date();todayKey=key(now);start=new Date(now.getFullYear(),now.getMonth(),now.getDate());sel=start;
 document.getElementById("days").addEventListener("click",e=>{
  const b=e.target.closest(".day");if(!b)return;
