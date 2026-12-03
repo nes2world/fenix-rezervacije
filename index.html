@@ -16,88 +16,110 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#f4f6f4,#0b1510);--ink:light-dark(#0f1a14,#e8efe9);--mute:light-dark(#5b6b61,#93a69a);
  --felt:light-dark(#0d5a37,#0f3d27);--felt2:light-dark(#0a4a2d,#0b2f1e);--card:light-dark(#fff,#13231a);
- --line:light-dark(#d9e1dc,#22382b);--ball:#f2c230;--rez:light-dark(#1f4fa0,#2a5cb3);--ballInk:#1a1400;--red:light-dark(#b3261e,#ff8a80)}
+ --line:light-dark(#d9e1dc,#22382b);--ball:#f2c230;--rez:light-dark(#1f4fa0,#2a5cb3);--red:light-dark(#b3261e,#ff8a80);
+ --pad:16px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1040px;margin:0 auto}
-header{background:radial-gradient(120% 140% at 80% 0%,var(--felt) 0%,var(--felt2) 70%);color:#f1f7f3;padding-bottom:clamp(64px,8vw,96px)}
-.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
-h1{font:700 clamp(36px,6vw,52px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
-.sub{margin:8px 0 0;color:#cfe3d6;font-size:17px}
-.hours{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.hours span{border:1px solid #ffffff40;border-radius:99px;padding:3px 12px;font-size:14px;white-space:nowrap}
-.today{text-align:right}
-.today b{display:block;font:700 clamp(44px,7vw,64px)/1 "Barlow Condensed",sans-serif;color:var(--ball)}
-.today small{color:#cfe3d6;font-size:15px}
-main{margin-top:calc(-1 * clamp(48px,6vw,72px));padding-top:0}
-.strip{display:flex;gap:8px;align-items:stretch}
-.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1}
-.nav{flex:none;width:44px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:22px;cursor:pointer;box-shadow:0 2px 10px #0002}
-.day{border:2px solid transparent;border-radius:12px;background:var(--card);color:var(--ink);padding:8px 4px 10px;cursor:pointer;font:inherit;text-align:center;box-shadow:0 2px 10px #0002;min-height:44px}
-.day .dn{display:block;font-size:13px;color:var(--mute)}
-.day .dd{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif}
-.day .fc{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:var(--pad)}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+
+/* Header: compact on phones */
+header{background:radial-gradient(140% 140% at 90% 0%,var(--felt) 0%,var(--felt2) 75%);color:#f1f7f3;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+.top>div:first-child{display:contents}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+h1{grid-column:1;font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{grid-column:1/-1;margin:6px 0 0;color:#cfe3d6;font-size:14px;line-height:1.4}
+.hours{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hours span{border:1px solid #ffffff40;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
+.today{grid-row:1;grid-column:2;text-align:right;line-height:1.1}
+.today b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--ball);white-space:nowrap}
+.today small{color:#cfe3d6;font-size:12px;white-space:nowrap}
+
+/* Day chips: sticky, swipeable */
+.strip{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px var(--pad);scroll-padding-inline:var(--pad);max-width:1040px;margin:0 auto}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 64px;scroll-snap-align:start;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:6px 2px 7px;cursor:pointer;text-align:center;min-height:44px;touch-action:manipulation}
+.day .dn{display:block;font-size:12px;color:var(--mute);line-height:1.2}
+.day .dd{display:block;font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.day .fc{display:block;font-size:12px;color:var(--mute);white-space:nowrap;line-height:1.2}
 .day .fc i{font-style:normal;color:var(--ink);font-weight:600}
-.day[aria-pressed=true]{border-color:var(--ball)}
-.day.past{opacity:.55}
+.day .fc.none i{color:var(--red)}
+.day[aria-pressed=true]{border-color:var(--ball);background:color-mix(in srgb,var(--ball) 14%,var(--card))}
 .day.is-today .dn{color:var(--felt);font-weight:600}
 :root[data-theme=dark] .day.is-today .dn{color:var(--ball)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day.is-today .dn{color:var(--ball)}}
-button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
-.board{margin-top:18px;background:var(--card);border-radius:16px;box-shadow:0 4px 24px #0001;padding:clamp(14px,2.5vw,28px)}
-.bh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:14px}
-.bh h2{margin:0;font:700 28px/1.1 "Barlow Condensed",sans-serif}
-.bh p{margin:0;color:var(--mute);font-size:15px}
-.grid{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:8px}
-.th{font:700 20px/1 "Barlow Condensed",sans-serif;padding:4px 2px 8px;border-bottom:2px solid var(--line)}
-.tl{display:grid;grid-template-columns:52px repeat(2,minmax(0,1fr));gap:0 10px;--h:640px}
-.th{font:700 20px/1 "Barlow Condensed",sans-serif;padding:4px 2px 10px;margin-bottom:10px;border-bottom:2px solid var(--line)}
-.th small{font:500 13px Barlow,sans-serif;color:var(--mute);margin-left:6px;white-space:nowrap}
+
+/* Board */
+main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
+.board{background:var(--card);border-radius:14px;box-shadow:0 2px 14px #0001;padding:12px 10px 14px;touch-action:pan-y}
+.bh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;margin:0 2px 10px}
+.bh h2{margin:0;font:700 23px/1.15 "Barlow Condensed",sans-serif}
+.bh p{margin:0;color:var(--mute);font-size:14px}
+.tl{display:grid;grid-template-columns:38px minmax(0,1.6fr) minmax(0,1fr);gap:0 6px;--h:clamp(520px,72vh,640px)}
+.th{font:700 18px/1 "Barlow Condensed",sans-serif;padding:2px 2px 8px;margin-bottom:8px;border-bottom:2px solid var(--line)}
+.th small{display:block;font:500 12px/1.3 Barlow,sans-serif;color:var(--mute);margin-top:2px;white-space:nowrap}
 .axis,.col{position:relative;height:var(--h)}
-.axis span{position:absolute;right:4px;transform:translateY(-50%);font:700 17px/1 "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
-.axis span.nw{color:var(--red);font-size:14px;background:var(--card);z-index:1}
+.axis span{position:absolute;right:2px;transform:translateY(-50%);font:700 15px/1 "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap}
+.axis span.nw{color:var(--red);font-size:13px;background:var(--card);z-index:1}
 .col{background:linear-gradient(var(--line) 0 1px,transparent 1px) 0 0/100% var(--hr)}
-.blk{position:absolute;left:0;right:0;border-radius:10px;padding:4px 12px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;line-height:1.25}
+.blk{position:absolute;left:0;right:0;border-radius:9px;padding:3px 8px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;line-height:1.2;font-size:14px}
 .blk b{font-weight:600;overflow-wrap:anywhere}
-.blk small{font-size:13px;white-space:nowrap}
-.blk.one{flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap}
+.blk small{font-size:12px;display:block}
+.blk.one{flex-direction:row;align-items:center;gap:2px 6px;flex-wrap:wrap}
+.blk.one small{display:inline}
 .free{border:2px dashed color-mix(in srgb,var(--ball) 85%,transparent);background:color-mix(in srgb,var(--ball) 13%,var(--card))}
-.free b::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6 0 20%,var(--ball) 21%);margin-right:8px;vertical-align:-1px;box-shadow:0 1px 2px #0004}
+.free b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6 0 20%,var(--ball) 21%);margin-right:6px;vertical-align:0;box-shadow:0 1px 2px #0004}
 .free small{color:var(--mute)}
 .free.short{border-style:dotted;background:transparent}
 .free.short b::before{display:none}
 .taken{background:var(--felt);color:#f1f7f3;box-shadow:0 2px 8px #0002}
 .taken small{color:#cfe3d6}
-.closed{background:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 11px);align-items:center;text-align:center;color:var(--mute);font-size:14px}
-.closed span{background:var(--card);padding:4px 10px;border-radius:8px}
-.gone{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mute);font-size:13px}
-.taken.gone{opacity:.45}
 .taken.rez{background:var(--rez)}
 .taken.rez small{color:#d6e2f7}
-.tag{display:inline-block;font:600 11px/1 Barlow,sans-serif;padding:3px 6px;border-radius:5px;background:#ffffff26;margin-right:6px;vertical-align:2px;white-space:nowrap}
-.now{position:absolute;left:-4px;right:-4px;height:2px;background:var(--red);z-index:2}
+.taken.gone{opacity:.45}
+.tag{display:inline-block;font:600 10px/1 Barlow,sans-serif;padding:3px 5px;border-radius:5px;background:#ffffff26;margin-right:5px;vertical-align:1px;white-space:nowrap}
+.closed{background:repeating-linear-gradient(135deg,transparent 0 9px,var(--line) 9px 11px);align-items:center;text-align:center;color:var(--mute);font-size:12px}
+.closed span{background:var(--card);padding:4px 8px;border-radius:8px}
+.gone{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mute);font-size:12px}
+.now{position:absolute;left:-3px;right:-3px;height:2px;background:var(--red);z-index:2}
 .now::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
-.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;color:var(--mute);font-size:14px}
-.legend span{display:inline-flex;align-items:center;gap:8px}
-.legend i{width:18px;height:14px;border-radius:4px;display:inline-block}
-.note{margin:22px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
-@media(max-width:600px){
- .today{text-align:left}
- .days{grid-template-columns:repeat(7,minmax(46px,1fr));overflow-x:auto}
- .nav{width:36px}
- .day .fc{font-size:12px}
- .tl{grid-template-columns:42px repeat(2,minmax(0,1fr));gap:0 6px;--h:600px}
- .blk{padding:3px 8px}
- .axis span{font-size:15px}
- .th small{display:block;margin:2px 0 0}
+.hint{margin:10px 2px 0;color:var(--mute);font-size:13px;text-align:center}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:16px;color:var(--mute);font-size:13px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;width:18px;height:14px;border-radius:4px;display:inline-block}
+.note{margin:16px 0 0;color:var(--mute);font-size:14px;max-width:70ch}
+
+/* Larger screens */
+@media(min-width:700px){
+ :root{--pad:max(5vw,24px)}
+ header{padding:44px 0 40px}
+ h1{font-size:48px}
+ .sub{font-size:17px}
+ .hours span{font-size:14px;padding:3px 12px}
+ .today b{font-size:56px}
+ .today small{font-size:15px}
+ .day{flex:1 0 76px}
+ .day .dd{font-size:23px}
+ .board{padding:24px}
+ .bh h2{font-size:28px}
+ .tl{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:0 10px;--h:640px}
+ .th{font-size:20px}
+ .th small{display:inline;margin-left:6px}
+ .axis span{font-size:17px}
+ .blk{padding:4px 12px;font-size:15px}
+ .blk small{font-size:13px}
+ .hint{display:none}
+ .legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px}
 }
-@media(prefers-reduced-motion:no-preference){.board{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:no-preference){.board.in{animation:in .2s ease-out}@keyframes in{from{opacity:.3}}}
 </style>
 </head>
 <body>
-<header class="band">
+<header>
  <div class="wrap top">
   <div>
    <h1>Rezervacije stolova</h1>
@@ -107,17 +129,14 @@ button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
   <div class="today"><b id="todayFree">–</b><small id="todayLbl">slobodno danas</small></div>
  </div>
 </header>
-<main class="band">
+<nav class="strip" aria-label="Izbor dana"><div class="days" id="days"></div></nav>
+<main>
  <div class="wrap">
-  <div class="strip">
-   <button class="nav" id="prev" aria-label="Prethodna nedelja">‹</button>
-   <div class="days" id="days"></div>
-   <button class="nav" id="next" aria-label="Sledeća nedelja">›</button>
-  </div>
   <section class="board" id="board" aria-live="polite"></section>
+  <p class="hint">Prevucite levo ili desno za drugi dan</p>
   <div class="legend">
    <span><i style="border:2px dashed var(--ball);background:color-mix(in srgb,var(--ball) 13%,transparent)"></i>Slobodno</span>
-   <span><i style="border:2px dotted var(--ball)"></i>Slobodno, ali kraće od jednog meča</span>
+   <span><i style="border:2px dotted var(--ball)"></i>Kraće od meča</span>
    <span><i style="background:var(--felt)"></i>Liga (meč)</span>
    <span><i style="background:var(--rez)"></i>Rezervacija</span>
    <span><i style="background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line) 3px 5px)"></i>Sto nije dostupan</span>
@@ -159,12 +178,11 @@ const MN=["januar","februar","mart","april","maj","jun","jul","avgust","septemba
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return addDays(x,-((x.getDay()+6)%7))};
 const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 const toMin=s=>{const [h,m]=String(s).split(":").map(Number);return h*60+(m||0)};
 const dur=m=>m<60?`${m} min`:m%60?`${Math.floor(m/60)}h ${m%60}min`:`${m/60}h`;
 const hours=m=>`${String(Math.round(m/6)/10).replace(".",",")}h`;
-let now,todayKey,sel,week;
+let now,todayKey,sel,start;const NDAYS=21;
 const nowMin=()=>now.getHours()*60+now.getMinutes();
 // "Danas" se računa od sada; prošli dani nemaju slobodno vreme
 const cutoff=k=>k<todayKey?Infinity:k===todayKey?nowMin():-Infinity;
@@ -196,13 +214,19 @@ function block(it){
  return `<div class="blk free${short?" short":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b>${short?"Slobodno "+dur(len):"Slobodno"}</b><small>${span}${short?" · kratko za meč":" · "+dur(len)}</small></div>`;
 }
 function renderDays(){
- if(!loaded){document.getElementById("days").innerHTML="";return}
- document.getElementById("days").innerHTML=Array.from({length:7},(_,i)=>{
-  const d=addDays(week,i),k=key(d),past=k<todayKey,f=freeStats(k);
-  return `<button class="day${past?" past":""}${k===todayKey?" is-today":""}" data-k="${k}" aria-pressed="${k===key(sel)}">
-   <span class="dn">${k===todayKey?"Danas":DN[d.getDay()]}</span><span class="dd">${d.getDate()}.${d.getMonth()+1}.</span>
-   <span class="fc">${past?"prošlo":`<i>${hours(f.min)}</i> slob.`}</span></button>`}).join("");
+ const el=document.getElementById("days");
+ if(!loaded){el.innerHTML="";return}
+ const x=el.scrollLeft;
+ el.innerHTML=Array.from({length:NDAYS},(_,i)=>{
+  const d=addDays(start,i),k=key(d),f=freeStats(k);
+  const dn=k===todayKey?"Danas":i===1?"Sutra":DN[d.getDay()];
+  return `<button class="day${k===todayKey?" is-today":""}" data-k="${k}" aria-pressed="${k===key(sel)}">
+   <span class="dn">${dn}</span><span class="dd">${d.getDate()}.${d.getMonth()+1}.</span>
+   <span class="fc${f.min?"":" none"}"><i>${f.min?hours(f.min):"puno"}</i>${f.min?" slob.":""}</span></button>`}).join("");
+ el.scrollLeft=x;
 }
+function showSel(){const b=document.querySelector(`.day[data-k="${key(sel)}"]`);if(b){const el=document.getElementById("days");el.scrollTo({left:b.offsetLeft-el.clientWidth/2+b.offsetWidth/2,behavior:"smooth"})}}
+function pick(d){const i=Math.round((d-start)/864e5);if(i<0||i>=NDAYS)return;sel=d;render();showSel();const bd=document.getElementById("board");bd.classList.remove("in");void bd.offsetWidth;bd.classList.add("in")}
 function renderBoard(){
  const k=key(sel),f=freeStats(k);
  const st=document.getElementById("status");
@@ -232,14 +256,19 @@ function renderToday(){
  document.getElementById("todayLbl").textContent=`slobodno danas · stane još ${f.fit} ${f.fit===1?"meč":"mečeva"}`;
 }
 function render(){now=new Date();todayKey=key(now);renderDays();renderBoard();renderToday()}
-now=new Date();todayKey=key(now);sel=new Date(now.getFullYear(),now.getMonth(),now.getDate());week=monday(sel);
+now=new Date();todayKey=key(now);start=new Date(now.getFullYear(),now.getMonth(),now.getDate());sel=start;
 document.getElementById("days").addEventListener("click",e=>{
  const b=e.target.closest(".day");if(!b)return;
- const [y,m,d]=b.dataset.k.split("-").map(Number);sel=new Date(y,m-1,d);render();
+ const [y,m,d]=b.dataset.k.split("-").map(Number);pick(new Date(y,m-1,d));
 });
-document.getElementById("prev").addEventListener("click",()=>{week=addDays(week,-7);sel=addDays(sel,-7);render()});
-document.getElementById("next").addEventListener("click",()=>{week=addDays(week,7);sel=addDays(sel,7);render()});
-render();load();
+// Prevlačenje prstom po tabli menja dan
+let tx=null,ty=0;
+const bd=document.getElementById("board");
+bd.addEventListener("touchstart",e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY},{passive:true});
+bd.addEventListener("touchend",e=>{if(tx===null)return;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;tx=null;
+ if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)pick(addDays(sel,dx<0?1:-1))},{passive:true});
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")pick(addDays(sel,1));if(e.key==="ArrowLeft")pick(addDays(sel,-1))});
+render();load().then(showSel);
 setInterval(render,60000);setInterval(load,120000);
 }
 </script>
