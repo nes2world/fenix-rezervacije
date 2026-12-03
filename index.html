@@ -171,7 +171,11 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 const TABLES=[{id:1,name:"Sto 1",from:16,to:24},{id:2,name:"Sto 2",from:16,to:18}];
 const MATCH=90; // najduži meč (partije na 7), u minutima; slobodno kraće od ovoga je "kratko"
 // Rezervacije se čitaju iz Google tabele (kolone: Tip, Datum, Od, Do, Sto, Ime / igrači)
-const SHEET="https://docs.google.com/spreadsheets/d/1aPrJ6_t-gDBpdURvcR_fXI60-AuIy_spjgJLd3BwcWE/gviz/tq?tqx=out:csv&sheet=Rezervacije";
+const SHEET_ID="1aPrJ6_t-gDBpdURvcR_fXI60-AuIy_spjgJLd3BwcWE";
+// Dva načina da se pročita tabela; drugi se koristi ako prvi ne uspe
+const SOURCES=[`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Rezervacije`,
+ `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`];
+let lastErr="";
 let RES=[],loaded=false,failed=false,updated=null;
 function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
@@ -191,10 +195,25 @@ function fromSheet(text){
   if(!d||!a||!s)continue;
   out.push({tip:/^r/i.test(tip.trim())?"rez":"liga",g,d,od:a,do:normTime(dO)||undefined,s,n:ime.trim()||"Rezervisano"})}
  return out}
+function getText(url,ms){
+ return new Promise((ok,bad)=>{
+  const ac=typeof AbortController==="function"?new AbortController():null;
+  const t=setTimeout(()=>{if(ac)ac.abort();bad(new Error("isteklo vreme"))},ms);
+  fetch(url+(url.includes("?")?"&":"?")+"t="+Date.now(),ac?{signal:ac.signal}:{})
+   .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text()})
+   .then(x=>{clearTimeout(t);ok(x)},e=>{clearTimeout(t);bad(e)});
+ });
+}
+let retry=null;
 async function load(){
- try{const r=await fetch(SHEET,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
-  RES=fromSheet(await r.text());loaded=true;failed=false;updated=new Date()}
- catch(e){failed=true}
+ clearTimeout(retry);
+ for(const url of SOURCES){
+  try{const text=await getText(url,12000);
+   if(!/tip/i.test(text.split("\n")[0]))throw new Error("neočekivan odgovor");
+   RES=fromSheet(text);loaded=true;failed=false;updated=new Date();lastErr="";break}
+  catch(e){failed=true;lastErr=(e&&e.message)||String(e)}
+ }
+ if(failed&&!loaded)retry=setTimeout(load,15000);
  render()}
 const DN=["Ned","Pon","Uto","Sre","Čet","Pet","Sub"];
 const DL=["nedelja","ponedeljak","utorak","sreda","četvrtak","petak","subota"];
@@ -260,7 +279,7 @@ function pick(d){const i=Math.round((d-start)/864e5);if(i<0||i>=NDAYS)return;sel
 function renderBoard(){
  const k=key(sel);
  const st=document.getElementById("status");
- st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":"Ne mogu da učitam rezervacije. Pokušavam ponovo…"):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
+ st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":`Ne mogu da učitam rezervacije (${lastErr}). Pokušavam ponovo…`):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
  if(!loaded){document.getElementById("board").innerHTML=`<div class="bh"><h2>${esc(st.textContent)}</h2></div>`;return}
  let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2></div><div class="tables">`;
  const c=cutoff(k);
@@ -279,7 +298,11 @@ function renderBoard(){
  }
  document.getElementById("board").innerHTML=h+"</div>";
 }
-function render(){now=new Date();todayKey=key(now);renderDays();renderBoard()}
+function showErr(e){const st=document.getElementById("status");if(st)st.textContent="Greška na stranici: "+((e&&e.message)||e);const b=document.getElementById("board");if(b&&!loaded)b.innerHTML=`<div class="bh"><h2>${esc("Greška: "+((e&&e.message)||e))}</h2></div>`}
+function render(){now=new Date();todayKey=key(now);
+ try{renderBoard()}catch(e){showErr(e)}
+ try{renderDays()}catch(e){showErr(e)}}
+window.addEventListener("error",ev=>showErr(ev.error||ev.message));
 now=new Date();todayKey=key(now);start=new Date(now.getFullYear(),now.getMonth(),now.getDate());sel=start;
 document.getElementById("days").addEventListener("click",e=>{
  const b=e.target.closest(".day");if(!b)return;
