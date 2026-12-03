@@ -45,7 +45,8 @@ h1{grid-column:2;align-self:end;font:700 30px/1.05 "Barlow Condensed",sans-serif
 .hours{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .hours span{border:1px solid #ffffff40;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
 .league{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;margin-top:14px;min-height:44px;padding:8px 14px;border-radius:12px;background:var(--ball);color:#1a1400;text-decoration:none;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0003}
-.league span{font-weight:500;font-size:13px;white-space:nowrap}
+.league span{display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:13px;white-space:nowrap}
+.ext{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .league:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .league:hover{filter:brightness(1.06)}
 
@@ -143,7 +144,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
    <h1>Rezervacije stolova</h1>
    <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
    <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
-   <a class="league" href="https://www.bilijar.club/tournament.php?ID=5804">Novogodišnja Liga Fenix 2026 <span>tabela i rezultati →</span></a>
+   <a class="league" href="https://www.bilijar.club/tournament.php?ID=5804">Novogodišnja Liga Fenix 2026 <span>tabela i rezultati<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></a>
   </div>
  </div>
 </header>
