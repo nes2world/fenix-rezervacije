@@ -96,6 +96,9 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .taken.rez small{color:#d6e2f7}
 .taken.gone{opacity:.45}
 .tag{display:inline-block;font:600 10px/1 Barlow,sans-serif;padding:3px 5px;border-radius:5px;background:#ffffff26;margin-right:5px;vertical-align:1px;white-space:nowrap}
+.tag.grp{background:#ffffff33;color:#fff}
+.tag.ga{background:#cb0000}
+.tag.gb{background:#0127cf}
 .gone{background:color-mix(in srgb,var(--line) 45%,transparent);color:var(--mute);font-size:12px}
 .now{position:absolute;left:-3px;right:-3px;height:2px;background:var(--red);z-index:2}
 .now::before{content:"";position:absolute;left:-3px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
@@ -226,13 +229,14 @@ function extras(k,t){
 }
 function freeStats(k){let min=0,fit=0;for(const t of TABLES)for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
 let O=0;const pos=(a,b)=>`top:calc(${a-O} * var(--ppm) + 2px);height:calc(${b-a} * var(--ppm) - 4px)`;
-const tag=x=>x.rez?"Rezervacija":x.g?`Liga · Grupa ${esc(x.g)}`:"Liga";
+// Boje grupa kao na stranici lige (A crvena, B plava)
+const tags=x=>x.rez?`<span class="tag">Rezervacija</span>`:`<span class="tag">Liga</span>${x.g?`<span class="tag grp${x.g==="A"?" ga":x.g==="B"?" gb":""}">Grupa ${esc(x.g)}</span>`:""}`;
 function block(it){
  const len=it.b-it.a,big=len>=55,span=`${hm(it.a)}–${hm(it.b)}`;
  if(it.type==="gone")return len>=40?`<div class="blk gone" style="${pos(it.a,it.b)}">Prošlo</div>`:"";
  if(it.type==="taken"){
   const live=!it.past&&cutoff(key(sel))>it.a;
-  return `<div class="blk taken${it.rez?" rez":""}${it.past?" gone":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b><span class="tag">${tag(it)}</span>${esc(it.n)}</b><small>${live?(it.rez?"u toku · ":"igra se sada · "):""}${span}${it.rez?" · "+dur(it.b-it.a):""}</small></div>`;
+  return `<div class="blk taken${it.rez?" rez":""}${it.past?" gone":""}${big?"":" one"}" style="${pos(it.a,it.b)}"><b>${tags(it)}${esc(it.n)}</b><small>${live?(it.rez?"u toku · ":"igra se sada · "):""}${span}${it.rez?" · "+dur(it.b-it.a):""}</small></div>`;
  }
  const short=len<MATCH;
  if(len<20)return `<div class="blk free short" style="${pos(it.a,it.b)}"></div>`;
@@ -270,7 +274,7 @@ function renderBoard(){
   const ex=extras(k,t);
   h+=`<section class="tbl"><h3>${esc(t.name)}<small>${t.from}–${t.to}h</small></h3>
    <div class="tl" style="--m:${close-open}"><div class="axis">${ax}</div><div class="col">${col}</div></div>
-   ${ex.length?`<div class="extra"><p>Van redovnog termina</p>${ex.map(x=>`<div class="xr taken${x.rez?" rez":""}${x.b<=c?" gone":""}"><b><span class="tag">${tag(x)}</span>${esc(x.n)}</b><small>${hm(x.a)}–${hm(x.b)}</small></div>`).join("")}</div>`:""}
+   ${ex.length?`<div class="extra"><p>Van redovnog termina</p>${ex.map(x=>`<div class="xr taken${x.rez?" rez":""}${x.b<=c?" gone":""}"><b>${tags(x)}${esc(x.n)}</b><small>${hm(x.a)}–${hm(x.b)}</small></div>`).join("")}</div>`:""}
   </section>`;
  }
  document.getElementById("board").innerHTML=h+"</div>";
