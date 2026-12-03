@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rezervacije stolova</title>
+<title>Rezervacije stolova – Bilijar klub Fenix</title>
+<meta name="description" content="Slobodni i rezervisani termini za stolove u bilijar klubu Fenix: liga i rezervacije.">
+<meta property="og:title" content="Rezervacije stolova – Bilijar klub Fenix">
+<meta property="og:description" content="Pogledajte slobodne termine za ligu i rezervacije.">
+<meta property="og:image" content="https://nes2world.github.io/fenix-rezervacije/og.jpg">
+<meta property="og:url" content="https://nes2world.github.io/fenix-rezervacije/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a4a2d">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -29,10 +38,11 @@ button:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
 /* Header: compact on phones */
 header{background:radial-gradient(140% 140% at 90% 0%,var(--felt) 0%,var(--felt2) 75%);color:#f1f7f3;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
 .top>div:first-child{display:contents}
-.top{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 16px;align-items:end}
-h1{grid-column:1;font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0}
-.sub{grid-column:1/-1;margin:6px 0 0;color:#cfe3d6;font-size:14px;line-height:1.4}
-.hours{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center}
+.logo{grid-row:1/4;width:auto;height:72px;display:block;filter:drop-shadow(0 2px 6px #0006)}
+h1{grid-column:2;align-self:end;font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{grid-column:2;align-self:start;margin:4px 0 0;color:#cfe3d6;font-size:14px;line-height:1.4}
+.hours{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .hours span{border:1px solid #ffffff40;border-radius:99px;padding:2px 10px;font-size:13px;white-space:nowrap}
 
 /* Day chips: sticky, swipeable */
@@ -100,6 +110,8 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
  :root{--pad:max(5vw,24px)}
  header{padding:44px 0 40px}
  h1{font-size:48px}
+ .logo{height:120px}
+ .top{gap:0 24px}
  .sub{font-size:17px}
  .hours span{font-size:14px;padding:3px 12px}
    .day{flex:1 0 76px}
@@ -122,6 +134,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 <header>
  <div class="wrap top">
   <div>
+   <img class="logo" src="logo.png" alt="Bilijar klub Fenix" width="230" height="240">
    <h1>Rezervacije stolova</h1>
    <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
    <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
