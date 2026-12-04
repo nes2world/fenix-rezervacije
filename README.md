@@ -12,3 +12,15 @@ Kolone u tabeli (stranica ih nalazi po nazivu, redosled nije bitan): **Tip** (Li
 (za ligu može prazno, računa se 1,5 sat), **Sto** (1 ili 2), **Ime / igrači** (javno vidljivo).
 
 Radno vreme stolova i dužina meča su na vrhu skripte u `index.html` (`TABLES`, `MATCH`).
+
+## Radno vreme stolova (kartica "Stolovi")
+
+| Datum | Sto | Od | Do |
+|---|---|---|---|
+| *(prazno)* | 1 | 16:00 | 24:00 |
+| 05.12.2026 | 3 | 14:00 | 18:00 |
+
+- Red **bez datuma** je redovno vreme stola za svaki dan.
+- Red **sa datumom** važi samo taj dan i zamenjuje redovno vreme tog stola.
+- Datum sa praznim Od/Do znači da je sto taj dan zatvoren.
+- Novi sto se dodaje samo novim brojem u koloni Sto. Sto bez redovnog vremena se prikazuje samo danima kad ima red sa datumom ili rezervaciju.

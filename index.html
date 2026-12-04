@@ -69,6 +69,7 @@ h1{grid-column:2;align-self:end;font:700 30px/1.05 "Barlow Condensed",sans-serif
 main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 .board{touch-action:pan-y}
 .tables{display:grid;gap:12px}
+.closed{color:var(--mute);padding:24px 4px}
 .tbl{background:var(--card);border-radius:14px;box-shadow:0 2px 14px #0001;padding:12px 12px 14px 8px;--ppm:1.3px}
 .tbl h3{margin:0 0 12px 6px;font:700 21px/1 "Barlow Condensed",sans-serif;display:flex;align-items:baseline;gap:8px}
 .tbl h3 small{font:500 13px Barlow,sans-serif;color:var(--mute)}
@@ -121,7 +122,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
    .day{flex:1 0 76px}
  .day .dd{font-size:23px}
  .bh h2{font-size:28px}
- .tables{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+ .tables{grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:18px;align-items:start}
  .tbl{padding:20px 20px 20px 12px}
  .tbl h3{font-size:24px}
  .tl{grid-template-columns:52px minmax(0,1fr);gap:0 10px}
@@ -141,7 +142,7 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
    <img class="logo" src="logo.png" alt="Bilijar klub Fenix" width="230" height="240">
    <h1>Rezervacije stolova</h1>
    <p class="sub">Liga: partije na 7, meč do 1,5 sat · Ostale rezervacije po dogovoru</p>
-   <div class="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
+   <div class="hours" id="hours"><span>Sto 1 · 16–24h</span><span>Sto 2 · 16–18h</span></div>
    <a class="league" href="https://www.bilijar.club/tournament.php?ID=5804">Novogodišnja Liga Fenix 2026 <span>tabela i rezultati<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span></a>
   </div>
  </div>
@@ -162,16 +163,18 @@ main{padding:14px 0 calc(28px + env(safe-area-inset-bottom))}
 </main>
 <script>
 {
-// Stolovi i radno vreme za ligu (sati)
-const TABLES=[{id:1,name:"Sto 1",from:16,to:24},{id:2,name:"Sto 2",from:16,to:18}];
+// Radno vreme stolova se čita iz kartice "Stolovi" u tabeli (Datum, Sto, Od, Do).
+// Red bez datuma = redovno vreme; red sa datumom menja vreme tog stola samo taj dan.
+// Ovo se koristi samo ako kartica "Stolovi" ne može da se učita:
+const DEFAULT_HOURS=[{d:null,s:1,a:960,b:1440},{d:null,s:2,a:960,b:1080}];
 const MATCH=90; // najduži meč (partije na 7), u minutima; slobodno kraće od ovoga je "kratko"
 // Rezervacije se čitaju iz Google tabele (kolone: Tip, Datum, Od, Do, Sto, Ime / igrači)
 const SHEET_ID="1aPrJ6_t-gDBpdURvcR_fXI60-AuIy_spjgJLd3BwcWE";
 // Dva načina da se pročita tabela; drugi se koristi ako prvi ne uspe
-const SOURCES=[`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Rezervacije`,
- `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=0`];
+const src=(tab,gid)=>[`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&headers=1&sheet=${tab}`,
+ `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`];
 let lastErr="";
-let RES=[],loaded=false,failed=false,updated=null;
+let HOURS=DEFAULT_HOURS,RES=[],loaded=false,failed=false,updated=null;
 function parseCSV(t){const rows=[];let row=[],f="",q=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
  else if(c==='"')q=true;else if(c===","){row.push(f);f=""}else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(f);rows.push(row);row=[];f=""}else f+=c}
@@ -190,6 +193,25 @@ function fromSheet(text){
   if(!d||!a||!s)continue;
   out.push({tip:/^r/i.test(tip.trim())?"rez":"liga",g,d,od:a,do:normTime(dO)||undefined,s,n:ime.trim()||"Rezervisano"})}
  return out}
+function fromHours(text){
+ const all=parseCSV(text),head=(all[0]||[]).map(h=>h.trim().toLowerCase()),out=[];
+ const ix={d:head.findIndex(h=>/^datum/.test(h)),s:head.findIndex(h=>/^sto/.test(h)),a:head.findIndex(h=>/^od/.test(h)),b:head.findIndex(h=>/^do/.test(h))};
+ for(const c of all.slice(1)){const v=k=>ix[k]<0?"":(c[ix[k]]||"").trim();
+  const s=parseInt(v("s").replace(/\D/g,""),10);if(!s)continue;
+  const d=v("d")?normDate(v("d")):null;if(v("d")&&!d)continue;
+  const a=normTime(v("a")),b=normTime(v("b"));
+  if(a&&b){const x=toMin(a);let y=toMin(b);if(y<=x)y+=1440;out.push({d,s,a:x,b:y})}
+  else if(d)out.push({d,s,a:null,b:null}) // zatvoren taj dan
+ }
+ return out}
+// Radno vreme stolova za dan k: posebno za taj datum, inače redovno; sto bez vremena se prikazuje samo ako ima rezervaciju
+function tablesFor(k){
+ const ids=new Set([...HOURS.filter(h=>!h.d||h.d===k).map(h=>h.s),...RES.filter(r=>r.d===k).map(r=>r.s)]);
+ return [...ids].sort((x,y)=>x-y).map(id=>{
+  const h=HOURS.find(h=>h.d===k&&h.s===id)||HOURS.find(h=>!h.d&&h.s===id);
+  return {id,name:"Sto "+id,a:h?h.a:null,b:h?h.b:null}}).filter(t=>t.a!==null||RES.some(r=>r.d===k&&r.s===t.id))}
+const hh=m=>m%60?hm(m):String(Math.floor(m/60));
+const hrs=t=>t.a===null?"zatvoren":`${hh(t.a)}–${hh(t.b)}h`;
 function getText(url,ms){
  return new Promise((ok,bad)=>{
   const ac=typeof AbortController==="function"?new AbortController():null;
@@ -200,14 +222,15 @@ function getText(url,ms){
  });
 }
 let retry=null;
+async function getTab(urls,re){let err;
+ for(const url of urls){try{const text=await getText(url,12000);if(!re.test(text.split("\n")[0]))throw new Error("neočekivan odgovor");return text}catch(e){err=e}}
+ throw err}
 async function load(){
  clearTimeout(retry);
- for(const url of SOURCES){
-  try{const text=await getText(url,12000);
-   if(!/tip/i.test(text.split("\n")[0]))throw new Error("neočekivan odgovor");
-   RES=fromSheet(text);loaded=true;failed=false;updated=new Date();lastErr="";break}
-  catch(e){failed=true;lastErr=(e&&e.message)||String(e)}
- }
+ const [r,h]=await Promise.allSettled([getTab(src("Rezervacije",0),/tip/i),getTab(src("Stolovi",1),/sto/i)]);
+ if(h.status==="fulfilled"){const x=fromHours(h.value);if(x.length)HOURS=x}
+ if(r.status==="fulfilled"){RES=fromSheet(r.value);loaded=true;failed=false;updated=new Date();lastErr=""}
+ else{failed=true;lastErr=(r.reason&&r.reason.message)||String(r.reason)}
  if(failed&&!loaded)retry=setTimeout(load,15000);
  render()}
 const DN=["Ned","Pon","Uto","Sre","Čet","Pet","Sub"];
@@ -227,9 +250,9 @@ function bookings(k,t){
  return RES.filter(r=>r.d===k&&r.s===t.id).map(r=>{const a=toMin(r.od),b=r.do?toMin(r.do):a+(r.tip==="rez"?180:MATCH);return{a,b:b<=a?b+1440:b,n:r.n,g:r.g,rez:r.tip==="rez"}}).sort((x,y)=>x.a-y.a);
 }
 // Vremenski raspon stola za taj dan: redovno vreme, produženo ako postoji meč van njega
-function span(k,t){const bs=bookings(k,t);return{lo:Math.min(t.from*60,...bs.map(b=>b.a)),hi:Math.max(t.to*60,...bs.map(b=>b.b))}}
+function span(k,t){const bs=bookings(k,t),o=t.a===null?[]:[t.a],c=t.a===null?[]:[t.b];return{lo:Math.min(...o,...bs.map(b=>b.a)),hi:Math.max(...c,...bs.map(b=>b.b))}}
 function dayPlan(k,t){
- const open=t.from*60,close=t.to*60,bs=bookings(k,t);
+ const open=t.a===null?0:t.a,close=t.a===null?0:t.b,bs=bookings(k,t);
  // slobodno vreme se prikazuje samo u redovnom vremenu stola
  const items=[];let cur=open;
  for(const r of bs){if(r.a>cur&&cur<close)items.push({type:"free",a:cur,b:Math.min(r.a,close)});items.push({type:"taken",...r});cur=Math.max(cur,r.b)}
@@ -242,7 +265,7 @@ function dayPlan(k,t){
  }
  return out;
 }
-function freeStats(k){let min=0,fit=0;for(const t of TABLES)for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
+function freeStats(k){let min=0,fit=0;for(const t of tablesFor(k))for(const it of dayPlan(k,t))if(it.type==="free"){min+=it.b-it.a;fit+=Math.floor((it.b-it.a)/MATCH)}return{min,fit}}
 let O=0;const pos=(a,b)=>`top:calc(${a-O} * var(--ppm) + 2px);height:calc(${b-a} * var(--ppm) - 4px)`;
 // Boje grupa kao na stranici lige (A crvena, B plava)
 const tags=x=>x.rez?`<span class="tag">Rezervacija</span>`:`<span class="tag">Liga</span>${x.g?`<span class="tag grp${x.g==="A"?" ga":x.g==="B"?" gb":""}">Grupa ${esc(x.g)}</span>`:""}`;
@@ -277,22 +300,25 @@ function renderBoard(){
  const st=document.getElementById("status");
  st.textContent=failed?(loaded?"Ne mogu da osvežim rezervacije, prikazano je poslednje učitano.":`Ne mogu da učitam rezervacije (${lastErr}). Pokušavam ponovo…`):loaded?`Ažurirano u ${hm(updated.getHours()*60+updated.getMinutes())}`:"Učitavam rezervacije…";
  if(!loaded){document.getElementById("board").innerHTML=`<div class="bh"><h2>${esc(st.textContent)}</h2></div>`;return}
- let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2></div><div class="tables">`;
- for(const t of TABLES){
+ let h=`<div class="bh"><h2>${k===todayKey?"Danas, ":""}${DL[sel.getDay()]} ${sel.getDate()}. ${MN[sel.getMonth()]}</h2></div><div class="tables" style="--n:${Math.max(1,tablesFor(k).length)}">`;
+ if(!tablesFor(k).length)h+=`<p class="closed">Taj dan nema slobodnih stolova.</p>`;
+ for(const t of tablesFor(k)){
   const {lo,hi}=span(k,t);O=lo;
   const nm=k===todayKey&&nowMin()>lo&&nowMin()<hi?nowMin():null;
   let ax="";for(let m=Math.ceil(lo/60)*60;m<hi;m+=60)ax+=`<span style="top:calc(${m-lo} * var(--ppm) + 9px)">${hm(m)}</span>`;
   if(nm!==null)ax+=`<span class="nw" style="top:calc(${nm-lo} * var(--ppm))">${hm(nm)}</span>`;
   let col=dayPlan(k,t).map(block).join("");
   if(nm!==null)col+=`<div class="now" style="top:calc(${nm-lo} * var(--ppm))"></div>`;
-  h+=`<section class="tbl"><h3>${esc(t.name)}<small>${t.from}–${t.to}h</small></h3>
+  h+=`<section class="tbl"><h3>${esc(t.name)}<small>${hrs(t)}</small></h3>
    <div class="tl" style="--m:${hi-lo};--off:${(60-lo%60)%60}"><div class="axis">${ax}</div><div class="col">${col}</div></div>
   </section>`;
  }
  document.getElementById("board").innerHTML=h+"</div>";
 }
 function showErr(e){const st=document.getElementById("status");if(st)st.textContent="Greška na stranici: "+((e&&e.message)||e);const b=document.getElementById("board");if(b&&!loaded)b.innerHTML=`<div class="bh"><h2>${esc("Greška: "+((e&&e.message)||e))}</h2></div>`}
+function renderHours(){const el=document.getElementById("hours");const d=HOURS.filter(h=>!h.d&&h.a!==null).sort((x,y)=>x.s-y.s);if(d.length)el.innerHTML=d.map(h=>`<span>Sto ${h.s} · ${hh(h.a)}–${hh(h.b)}h</span>`).join("")}
 function render(){now=new Date();todayKey=key(now);
+ try{renderHours()}catch(e){showErr(e)}
  try{renderBoard()}catch(e){showErr(e)}
  try{renderDays()}catch(e){showErr(e)}}
 window.addEventListener("error",ev=>showErr(ev.error||ev.message));
