@@ -9,9 +9,11 @@ Javna stranica sa rezervacijama stolova (liga i obične rezervacije).
 
 Kolone u tabeli (stranica ih nalazi po nazivu, redosled nije bitan): **Tip** (Liga / Rezervacija),
 **Grupa** (A / B, samo za ligu), **Datum** (npr. 5.12.2026), **Od**, **Do**
-(za ligu može prazno, računa se 1,5 sat), **Sto** (1 ili 2), **Ime / igrači** (javno vidljivo).
+(za ligu može prazno, računa se 1,5 sat), **Sto** (1, 2, 3), **Ime / igrači** (javno vidljivo).
 
-Radno vreme stolova i dužina meča su na vrhu skripte u `index.html` (`TABLES`, `MATCH`).
+Dužina meča (`MATCH`) i rezervno radno vreme (`DEFAULT_HOURS`, ako kartica Stolovi ne može da se učita) su na vrhu skripte u `index.html`.
+
+Za razvoj i ideje za dalje: vidi `CLAUDE.md`.
 
 ## Radno vreme stolova (kartica "Stolovi")
 
