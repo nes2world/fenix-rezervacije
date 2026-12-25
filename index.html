@@ -209,9 +209,10 @@ function tablesFor(k){
  const ids=new Set([...HOURS.filter(h=>!h.d||h.d===k).map(h=>h.s),...RES.filter(r=>r.d===k).map(r=>r.s)]);
  return [...ids].sort((x,y)=>x-y).map(id=>{
   const h=HOURS.find(h=>h.d===k&&h.s===id)||HOURS.find(h=>!h.d&&h.s===id);
-  return {id,name:"Sto "+id,a:h?h.a:null,b:h?h.b:null}}).filter(t=>t.a!==null||RES.some(r=>r.d===k&&r.s===t.id))}
+  return {id,name:"Sto "+id,a:h?h.a:null,b:h?h.b:null,closed:!!h&&h.a===null}}).filter(t=>t.a!==null||RES.some(r=>r.d===k&&r.s===t.id))}
 const hh=m=>m%60?hm(m):String(Math.floor(m/60));
-const hrs=t=>t.a===null?"zatvoren":`${hh(t.a)}–${hh(t.b)}h`;
+// "zatvoren" samo kad je sto zatvoren baš tog dana; sto bez termina za ligu (npr. 3 i 4) nema oznaku
+const hrs=t=>t.a===null?(t.closed?"zatvoren":""):`${hh(t.a)}–${hh(t.b)}h`;
 function getText(url,ms){
  return new Promise((ok,bad)=>{
   const ac=typeof AbortController==="function"?new AbortController():null;
